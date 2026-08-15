@@ -6,14 +6,15 @@ A powerful, privacy-first Model Context Protocol (MCP) server that brings your G
 
 1. [What Can You Do With This](#what-can-you-do-with-this)
 2. [For End Users: Using the Hosted Server](#for-end-users-using-the-hosted-server)
-3. [Example Conversations](#example-conversations)
-4. [Configuration Checklist](#configuration-checklist)
-5. [Troubleshooting](#troubleshooting)
-6. [Privacy & Security](#privacy--security)
-7. [For Developers: Self-Hosting](#for-developers-self-hosting)
-8. [API Reference](#api-reference)
-9. [Contributing](#contributing)
-10. [License](#license)
+3. [Known Limitations](#known-limitations)
+4. [Example Conversations](#example-conversations)
+5. [Configuration Checklist](#configuration-checklist)
+6. [Troubleshooting](#troubleshooting)
+7. [Privacy & Security](#privacy--security)
+8. [For Developers: Self-Hosting](#for-developers-self-hosting)
+9. [API Reference](#api-reference)
+10. [Contributing](#contributing)
+11. [License](#license)
 
 ## What Can You Do With This
 
@@ -27,7 +28,7 @@ This MCP server grants Claude access to your Google Tasks data, enabling you to:
 
 **Task Organization**
 - Create subtasks (nested tasks)
-- Set due dates and times
+- Set due dates (date only — see [Known Limitations](#known-limitations))
 - Add notes and descriptions
 - Organize tasks across multiple lists
 
@@ -88,6 +89,40 @@ Try these prompts in Claude to get started:
 "What tasks are due this week?"
 "Create a task 'Buy groceries' in my Shopping list with notes about items needed"
 ```
+
+## Known Limitations
+
+These are limitations of the Google Tasks API itself, not of this server. There is no workaround this MCP can implement — Google has simply never exposed these capabilities to the API.
+
+### No Time of Day on Due Dates
+
+**You cannot set a specific time on a task.** Tasks can only have a due *date*, never a due *time*.
+
+The Google Tasks API accepts an RFC 3339 timestamp for the `due` field, which makes it look like times are supported — but Google discards the time portion on the server side. If you ask for a task due "Friday at 3pm", you will get a task due Friday, with the time silently dropped. Reading the task back afterwards will show a midnight (`00:00:00.000Z`) timestamp.
+
+Google documents this behavior on the `due` field in the [Tasks API reference](https://developers.google.com/tasks/reference/rest/v1/tasks): the due date records date information only, the time portion of the timestamp is discarded when the due date is set, and it is not possible to read or write a task's due *time* through the API.
+
+Note that the Google Tasks web and mobile apps *do* let you set a time of day, and any time you set there is stored — but that time is invisible to the API, so this MCP cannot read it, set it, or preserve it. Editing such a task through this MCP may clear the time you set in the app.
+
+**Workarounds:**
+- Put the time in the task title (`"Call client — 3pm"`) or notes, where it is preserved as ordinary text
+- Set the time of day directly in the Google Tasks app or Gmail sidebar
+- Use Google Calendar for anything that genuinely needs to happen at a specific time
+
+### No Recurring Tasks
+
+The API does not expose recurrence. Recurring tasks created in the Google Tasks apps appear through the API only as their **current instance** — future occurrences are invisible, and this MCP cannot create a repeating task. Date-filtered queries (`dueMin` / `dueMax`) will therefore miss future repeats that fall inside the range.
+
+### Completed Tasks Are Hidden by Default
+
+Tasks completed in the web UI or mobile apps are marked hidden. Retrieving them requires **both** `showCompleted=true` and `showHidden=true`. Setting only `showCompleted` returns an incomplete picture, so ask Claude for "all completed tasks including hidden ones" if results look short.
+
+### Other API Constraints
+
+- **No reminders or notifications** — the API cannot set or read task reminders
+- **No assigning tasks to others** — assignment details on tasks created from Chat or Docs are read-only
+- **No attachments** — links to Gmail or Docs surface as read-only metadata at best
+- **Single account per connection** — each authorization covers one Google account's tasks
 
 ## Example Conversations
 
@@ -243,6 +278,17 @@ Use this checklist to ensure everything is properly configured:
 1. Make sure you specify the task list name clearly
 2. Keep task titles concise and simple
 3. If still failing, re-authorize the connector
+
+### Due Time Is Ignored or Reset to Midnight
+
+**Problem:** "I asked for a task due at 3pm, but it shows up with no time" or "the time I set in the Google Tasks app disappeared after Claude edited the task"
+
+**Cause:** The Google Tasks API does not support times of day on tasks. Google discards the time portion of the due date, so any time you request is dropped before the task is stored. This is a Google limitation, not a bug in this server or in Claude — see [Known Limitations](#known-limitations).
+
+**Fix:**
+- Ask Claude to put the time in the title or notes: "Add 'Call client — 3pm' due Friday"
+- Set the time of day directly in the Google Tasks app or Gmail sidebar, and avoid editing that task's due date through Claude afterwards
+- Use Google Calendar for anything that must happen at a specific time
 
 ### Some Task Lists Don't Show Up
 
