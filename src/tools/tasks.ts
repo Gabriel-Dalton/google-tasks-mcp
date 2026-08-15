@@ -160,7 +160,7 @@ export function registerTasksTools(server: any, mcpAccessToken: string) {
         due: z
           .string()
           .optional()
-          .describe("Due date of the task (RFC 3339 timestamp, e.g., '2025-01-15T00:00:00.000Z')."),
+          .describe("Due date of the task (RFC 3339 timestamp, e.g., '2025-01-15T00:00:00.000Z'). DATE ONLY: Google Tasks discards the time portion of this timestamp, so a specific time of day cannot be set or read through the API. If the user asks for a due time, set the date here and put the time in the title or notes, and tell them the time of day is a Google Tasks limitation."),
         parent: z
           .string()
           .optional()
@@ -217,7 +217,7 @@ export function registerTasksTools(server: any, mcpAccessToken: string) {
         due: z
           .string()
           .optional()
-          .describe("Due date of the task (RFC 3339 timestamp, e.g., '2025-01-15T00:00:00.000Z')."),
+          .describe("Due date of the task (RFC 3339 timestamp, e.g., '2025-01-15T00:00:00.000Z'). DATE ONLY: Google Tasks discards the time portion of this timestamp, so a specific time of day cannot be set or read through the API. If the user asks for a due time, set the date here and put the time in the title or notes, and tell them the time of day is a Google Tasks limitation."),
         completed: z
           .string()
           .optional()
@@ -270,7 +270,7 @@ export function registerTasksTools(server: any, mcpAccessToken: string) {
         due: z
           .string()
           .optional()
-          .describe("Due date of the task (RFC 3339 timestamp, e.g., '2025-01-15T00:00:00.000Z')."),
+          .describe("Due date of the task (RFC 3339 timestamp, e.g., '2025-01-15T00:00:00.000Z'). DATE ONLY: Google Tasks discards the time portion of this timestamp, so a specific time of day cannot be set or read through the API. If the user asks for a due time, set the date here and put the time in the title or notes, and tell them the time of day is a Google Tasks limitation."),
         completed: z
           .string()
           .optional()
